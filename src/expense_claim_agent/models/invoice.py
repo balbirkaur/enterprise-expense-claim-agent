@@ -2,7 +2,7 @@
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class InvoiceLineItem(BaseModel):
@@ -40,4 +40,13 @@ class BillExtraction(BaseModel):
     overall_confidence: float = Field(ge=0, le=1)
 
     ocr_attempts: int = Field(default=1, ge=1)
+
+    @field_validator("cgst", "sgst", "igst", mode="before")
+    @classmethod
+    def normalize_missing_tax_amounts(cls, value):
+        if value is None or (
+            isinstance(value, str) and value.strip().casefold() == "null"
+        ):
+            return Decimal("0")
+        return value
     

@@ -1,8 +1,10 @@
 from decimal import Decimal
+
 import pytest
 from pydantic import ValidationError
 
 from expense_claim_agent.models.invoice import BillExtraction
+
 
 def test_valid_invoice():
     invoice = BillExtraction(
@@ -39,3 +41,21 @@ def test_confidence_must_be_between_zero_and_one():
             total="500",
             overall_confidence=1.5,
         )
+
+
+def test_null_tax_amounts_are_normalized_to_zero():
+    invoice = BillExtraction.model_validate_json(
+        """
+        {
+            "cgst": "null",
+            "sgst": null,
+            "igst": " NULL ",
+            "total": "500",
+            "overall_confidence": 0.95
+        }
+        """
+    )
+
+    assert invoice.cgst == Decimal("0")
+    assert invoice.sgst == Decimal("0")
+    assert invoice.igst == Decimal("0")

@@ -1,5 +1,4 @@
 
-import json
 from pathlib import Path
 
 from google.genai import types
@@ -49,7 +48,7 @@ def extract_invoice(invoice_path: str) -> BillExtraction:
 
     Do not guess missing information.
     Use null for unavailable optional fields.
-    Use zero for missing tax amounts.
+    Use numeric zero, not the string "null", for missing tax amounts.
     Include field confidence scores between 0 and 1.
     Include an overall confidence score between 0 and 1.
     Return structured invoice data only.
@@ -76,22 +75,4 @@ def extract_invoice(invoice_path: str) -> BillExtraction:
             "Gemini returned an empty invoice response."
         )
 
-    # Parse JSON
-    invoice_data = json.loads(response.text)
-
-    # Normalize missing tax values
-    tax_fields = ["cgst", "sgst", "igst"]
-
-    for field in tax_fields:
-        value = invoice_data.get(field)
-
-        if value is None or str(value).strip().lower() in (
-            "null",
-            "",
-        ):
-            invoice_data[field] = "0"
-
-    # Validate extracted data
-    invoice = BillExtraction.model_validate(invoice_data)
-
-    return invoice
+    return BillExtraction.model_validate_json(response.text)

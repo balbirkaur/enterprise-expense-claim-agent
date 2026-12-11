@@ -1,12 +1,14 @@
 
 import tempfile
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
 
 import streamlit as st
+from pydantic import BaseModel
 
 from expense_claim_agent.graph.workflow import build_claim_workflow
-
+from expense_claim_agent.models.invoice import BillExtraction
 
 # --------------------------------------------------
 # Page configuration
@@ -150,7 +152,26 @@ if submitted:
                 )
 
             # Check extraction result
-            invoice = result.get("invoice", {})
+            extracted_invoice = result.get("invoice")
+            if isinstance(extracted_invoice, BillExtraction):
+                invoice_model = extracted_invoice
+            elif isinstance(extracted_invoice, BaseModel):
+                invoice_model = BillExtraction.model_validate(
+                    extracted_invoice.model_dump()
+                )
+            elif isinstance(extracted_invoice, Mapping):
+                invoice_model = BillExtraction.model_validate(extracted_invoice)
+            else:
+                extracted_type = (
+                    f"{type(extracted_invoice).__module__}."
+                    f"{type(extracted_invoice).__qualname__}"
+                )
+                raise TypeError(
+                    "Claim workflow returned an unsupported invoice value "
+                    f"({extracted_type}); expected a Pydantic invoice model "
+                    "or a mapping."
+                )
+            invoice = invoice_model.model_dump(mode="json")
 
             if not invoice or not invoice.get("vendor_name") or not invoice.get("total"):
                 st.error(
