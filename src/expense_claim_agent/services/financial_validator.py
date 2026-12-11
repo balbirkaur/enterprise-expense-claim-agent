@@ -4,10 +4,12 @@ from decimal import Decimal
 
 from expense_claim_agent.models.invoice import BillExtraction
 
+
 TOLERANCE = Decimal("0.01")
 
 
 def validate_invoice(invoice: BillExtraction) -> list[str]:
+
     issues = []
 
     if not invoice.vendor_name:
@@ -32,67 +34,111 @@ def validate_invoice(invoice: BillExtraction) -> list[str]:
             "Currency must be a three-letter uppercase currency code."
         )
 
+    # Check itemized subtotal
     if invoice.line_items and invoice.subtotal is not None:
-        line_items_total = sum(
+
+        calculated_subtotal = sum(
             (item.amount for item in invoice.line_items),
             start=Decimal("0"),
         )
-        if abs(line_items_total - invoice.subtotal) > TOLERANCE:
+
+        if abs(calculated_subtotal - invoice.subtotal) > TOLERANCE:
             issues.append(
-                f"Line items total {line_items_total} does not match "
+                f"Line items total {calculated_subtotal} does not match "
                 f"subtotal {invoice.subtotal} {invoice.currency}."
             )
 
+    # Reconcile subtotal and taxes/fees
     if invoice.subtotal is not None:
-        tax_fees_total = invoice.taxes_fees_total
-        if tax_fees_total is None:
-            tax_fees_total = invoice.cgst + invoice.sgst + invoice.igst
 
-        calculated_total = invoice.subtotal + tax_fees_total
-        difference = invoice.total - calculated_total
-        if abs(difference) > TOLERANCE:
-            relation = "above" if difference > 0 else "below"
-            issues.append(
-                f"Invoice total is {abs(difference)} {invoice.currency} "
-                f"{relation} subtotal plus reported taxes and fees "
-                f"({calculated_total} {invoice.currency}); the difference "
-                "is unexplained."
+        if invoice.taxes_fees_total is not None:
+            tax_fees = invoice.taxes_fees_total
+        else:
+            tax_fees = (
+                invoice.cgst
+                + invoice.sgst
+                + invoice.igst
             )
 
-    if invoice.balance_due is not None and not (
-        Decimal("0") <= invoice.balance_due <= invoice.total
-    ):
+        calculated_total = invoice.subtotal + tax_fees
+
+        difference = invoice.total - calculated_total
+
+        if abs(difference) > TOLERANCE:
+            issues.append(
+                f"Invoice total is {abs(difference)} "
+                f"{invoice.currency} different from subtotal plus "
+                f"reported taxes and fees. The difference is unexplained."
+            )
+
+    else:
         issues.append(
-            f"Balance due must be between 0 and invoice total "
-            f"({invoice.total} {invoice.currency}); found "
-            f"{invoice.balance_due} {invoice.currency}."
+            "Subtotal is missing; invoice total cannot be reconciled."
         )
 
-    if invoice.igst > 0 and (invoice.cgst > 0 or invoice.sgst > 0):
+    # Check payment reconciliation
+    if invoice.payments_made is not None:
+
+        calculated_balance = (
+            invoice.total - invoice.payments_made
+        )
+
+        if calculated_balance < -TOLERANCE:
+            issues.append(
+                "Payments made exceed the invoice total."
+            )
+
+        elif invoice.balance_due is not None:
+            if abs(calculated_balance - invoice.balance_due) > TOLERANCE:
+                issues.append(
+                    f"Payment reconciliation mismatch: expected balance "
+                    f"{calculated_balance} {invoice.currency}, but invoice "
+                    f"shows {invoice.balance_due} {invoice.currency}."
+                )
+
+    # Check balance due range
+    if invoice.balance_due is not None:
+
+        if invoice.balance_due > invoice.total:
+            issues.append(
+                "Balance due exceeds invoice total."
+            )
+
+    # GST checks
+    if invoice.igst > 0 and (
+        invoice.cgst > 0 or invoice.sgst > 0
+    ):
         issues.append(
-            "Both state GST (CGST/SGST) and IGST are present. "
-            "Verify tax treatment."
+            "Both state GST and IGST are present. Verify tax treatment."
         )
 
     if (invoice.cgst > 0) != (invoice.sgst > 0):
-        issues.append("CGST and SGST should both be reported together.")
+        issues.append(
+            "CGST and SGST should both be reported together."
+        )
 
     if invoice.cgst > 0 and invoice.sgst > 0:
         if abs(invoice.cgst - invoice.sgst) > TOLERANCE:
             issues.append(
-                "CGST and SGST amounts differ; verify the GST calculation."
+                "CGST and SGST amounts differ; verify GST calculation."
             )
 
     if invoice.taxes_fees_total is not None:
-        gst_total = invoice.cgst + invoice.sgst + invoice.igst
+
+        gst_total = (
+            invoice.cgst
+            + invoice.sgst
+            + invoice.igst
+        )
+
         if gst_total - invoice.taxes_fees_total > TOLERANCE:
             issues.append(
-                f"GST components total {gst_total} {invoice.currency}, "
-                f"exceeding taxes and fees total "
-                f"{invoice.taxes_fees_total} {invoice.currency}."
+                "GST components exceed the reported taxes and fees total."
             )
 
     if invoice.overall_confidence < 0.85:
-        issues.append("Invoice extraction confidence is below 85%.")
+        issues.append(
+            "Invoice extraction confidence is below 85%."
+        )
 
     return issues

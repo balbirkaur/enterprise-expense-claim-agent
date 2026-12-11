@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TechCorp Expense Intelligence — Enterprise Audit Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-logo">TC</div>
+        <div>
+          <div class="brand-title">Expense Intelligence</div>
+          <div class="brand-sub mono" id="policy-id-label">POL-FIN-2026-04</div>
+        </div>
+      </div>
+
+      <div class="nav-section-label">Workspaces</div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="submit">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            New Expense Claim
+          </span>
+        </button>
+        <button class="nav-btn" data-view="review">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Reviewer Queue
+          </span>
+          <span class="nav-badge" id="nav-pending-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="ledger">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Claims &amp; Audit Ledger
+          </span>
+        </button>
+        <button class="nav-btn" data-view="insights">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+            Insights &amp; Policy RAG
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="persona-card">
+          <div class="persona-label">Active Employee Profile</div>
+          <select id="persona-select" class="persona-select"></select>
+          <div class="persona-meta" id="persona-meta">AI Platform Engineering</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title-group">
+          <h1 class="topbar-title" id="topbar-heading">Submit Expense Claim</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="health-pill">
+            <span class="dot-online"></span>
+            <span id="health-status-text">LangGraph · RAG Online</span>
+          </span>
+          <a href="/docs" target="_blank" class="icon-btn" title="OpenAPI REST Reference">API Docs</a>
+          <button class="icon-btn" id="theme-toggle-btn" type="button">Dark Mode</button>
+        </div>
+      </header>
+
+      <main class="page-container">
+        <!-- VIEW 1: SUBMIT CLAIM -->
+        <section class="view-pane active" id="view-submit">
+          <div class="section-head">
+            <div>
+              <h2>One-Click Sample Scenarios</h2>
+              <div class="section-sub">Test live Gemini Vision extraction, deterministic tax/cap deductions, and Policy RAG in a single click.</div>
+            </div>
+          </div>
+          <div class="samples-grid" id="samples-container"></div>
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Upload Receipt or Tax Invoice</h2>
+                <div class="section-sub">Submitting as <strong id="active-submitter-label">Priya Sharma (EMP-1042)</strong></div>
+              </div>
+            </div>
+
+            <form id="claim-submit-form">
+              <div class="submit-grid">
+                <!-- Left: Drag & Drop Receipt -->
+                <div>
+                  <input type="file" id="receipt-file-input" accept=".pdf,.png,.jpg,.jpeg,.webp" hidden />
+                  <div class="dropzone" id="receipt-dropzone">
+                    <div class="dropzone-icon">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                    </div>
+                    <div style="font-weight:600; font-size:14px;">Drop invoice or click to browse</div>
+                    <div style="font-size:12px; color:var(--muted); margin-top:4px;">PDF, PNG, JPG, or WEBP up to 15 MB</div>
+                  </div>
+                  <div id="selected-file-banner" class="file-selected-box" style="display:none;">
+                    <span id="selected-file-name" class="mono"></span>
+                    <button type="button" id="clear-file-btn" class="icon-btn" style="padding:2px 8px;">Clear</button>
+                  </div>
+                </div>
+
+                <!-- Right: Streamlined Inputs -->
+                <div>
+                  <div class="form-group">
+                    <label>Expense Category</label>
+                    <div class="category-chips" id="category-chips">
+                      <button type="button" class="chip active" data-cat="Hotel">Hotel</button>
+                      <button type="button" class="chip" data-cat="Meals">Meals &amp; Dining</button>
+                      <button type="button" class="chip" data-cat="Airfare / Travel">Airfare &amp; Rail</button>
+                      <button type="button" class="chip" data-cat="Ground Transport / Car Rental">Car &amp; Transit</button>
+                      <button type="button" class="chip" data-cat="Conferences & Training">Conferences</button>
+                      <button type="button" class="chip" data-cat="SaaS / Cloud / IT">SaaS &amp; IT</button>
+                      <button type="button" class="chip" data-cat="Client Gifts">Client Gifts</button>
+                    </div>
+                  </div>
+
+                  <!-- Dynamic Category Fields -->
+                  <div id="dynamic-cat-fields"></div>
+
+                  <div class="form-group">
+                    <label for="business-purpose-input">Business Purpose</label>
+                    <input type="text" id="business-purpose-input" class="input" required
+                      placeholder="e.g., Global Enterprise AI Summit 2026 — Austin TX" />
+                  </div>
+
+                  <details class="advanced-drawer">
+                    <summary>Optional Overrides &amp; Pre-Approvals (Claimed Amount, PO #, VP Sign-Off)</summary>
+                    <div class="form-row" style="margin-top:12px;">
+                      <div>
+                        <label style="font-size:12px; font-weight:600;">Claimed Amount Override</label>
+                        <input type="number" step="0.01" min="0" id="claimed-amount-input" class="input" placeholder="Defaults to full receipt total" />
+                      </div>
+                      <div>
+                        <label style="font-size:12px; font-weight:600;">Purchase Order (PO-YYYY-TC-NNNN)</label>
+                        <input type="text" id="po-number-input" class="input mono" placeholder="PO-2026-TC-1042" />
+                      </div>
+                    </div>
+                    <label class="checkbox-line">
+                      <input type="checkbox" id="vp-preapproval-input" />
+                      VP Exception / Pre-Approval attached
+                    </label>
+                  </details>
+
+                  <button type="submit" class="btn-primary" id="submit-claim-btn">
+                    Validate &amp; Submit Expense Claim
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <!-- Live Pipeline Progress Bar -->
+            <div id="live-pipeline-progress" style="display:none; margin-top:20px;">
+              <div class="pipeline-bar">
+                <div class="pipe-step active" id="pstep-1"><div class="pipe-step-title">1. Vision OCR</div><div class="pipe-step-sub">Gemini structured JSON</div></div>
+                <div class="pipe-step" id="pstep-2"><div class="pipe-step-title">2. Validation</div><div class="pipe-step-sub">Math &amp; GSTIN registry</div></div>
+                <div class="pipe-step" id="pstep-3"><div class="pipe-step-title">3a‖3b Parallel</div><div class="pipe-step-sub">Duplicates ‖ Policy RAG</div></div>
+                <div class="pipe-step" id="pstep-4"><div class="pipe-step-title">3c–4. Summary</div><div class="pipe-step-sub">Fan-in memo &amp; Router</div></div>
+                <div class="pipe-step" id="pstep-5"><div class="pipe-step-title">5–6. Decision</div><div class="pipe-step-sub">SqliteSaver &amp; PDF Report</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Latest Submitted Claim Result Container -->
+          <div id="latest-result-container" style="margin-top:22px;"></div>
+        </section>
+
+        <!-- VIEW 2: FINANCE REVIEWER QUEUE (HITL) -->
+        <section class="view-pane" id="view-review">
+          <div class="section-head">
+            <div>
+              <h2>Human-in-the-Loop Adjudication Queue</h2>
+              <div class="section-sub">Claims paused at LangGraph <code>interrupt()</code> checkpoints awaiting Finance or VP resolution.</div>
+            </div>
+          </div>
+          <div id="review-queue-selector" class="category-chips"></div>
+          <div id="review-workbench-body"></div>
+        </section>
+
+        <!-- VIEW 3: CLAIMS LEDGER & AUDIT TRAIL -->
+        <section class="view-pane" id="view-ledger">
+          <div class="filter-bar">
+            <div class="category-chips" id="ledger-status-chips" style="margin-bottom:0;">
+              <button type="button" class="chip active" data-status="">All Claims</button>
+              <button type="button" class="chip" data-status="PENDING_REVIEW">Pending Review</button>
+              <button type="button" class="chip" data-status="AUTO_APPROVAL">Auto-Approved</button>
+              <button type="button" class="chip" data-status="APPROVED_WITH_DEDUCTIONS">Approved w/ Deductions</button>
+              <button type="button" class="chip" data-status="APPROVED_BY_REVIEWER">Approved Full</button>
+              <button type="button" class="chip" data-status="REJECTED_BY_REVIEWER">Rejected</button>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" id="ledger-search-input" class="input" placeholder="Search claim ID, employee, vendor..." style="width:240px; padding:7px 11px;" />
+              <button type="button" class="icon-btn" id="export-csv-btn">Export CSV</button>
+              <button type="button" class="icon-btn" id="export-json-btn">Export SOX JSON</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Claim ID</th>
+                  <th>Employee</th>
+                  <th>Category</th>
+                  <th>Vendor &amp; Invoice</th>
+                  <th class="num-right">Billed</th>
+                  <th class="num-right">Eligible</th>
+                  <th>Risk</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 4: INSIGHTS & POLICY RAG -->
+        <section class="view-pane" id="view-insights">
+          <div class="kpi-grid-5" id="analytics-kpis"></div>
+
+          <div class="form-row" style="margin-bottom:22px;">
+            <div class="card">
+              <div class="section-head"><h2>Spend &amp; Eligibility by Category</h2></div>
+              <div id="category-breakdown-box"></div>
+            </div>
+            <div class="card">
+              <div class="section-head"><h2>Audit Risk Distribution</h2></div>
+              <div id="risk-breakdown-box"></div>
+            </div>
+          </div>
+
+          <div class="form-row" style="margin-bottom:22px;">
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <h2>GSTIN Taxpayer Registry Tool</h2>
+                  <div class="section-sub">Verify Modulo-36 checksum &amp; mock taxpayer status.</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; margin-bottom:10px;">
+                <input type="text" id="gstin-lookup-input" class="input mono" value="27AABCS1234F1Z5" placeholder="27AABCS1234F1Z5" />
+                <button type="button" class="icon-btn" id="gstin-lookup-btn">Verify GSTIN</button>
+              </div>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">
+                Try <code style="cursor:pointer;text-decoration:underline;" onclick="document.getElementById('gstin-lookup-input').value='27AABCS1234F1Z5';document.getElementById('gstin-lookup-btn').click();">27AABCS1234F1Z5</code> (Active) or
+                <code style="cursor:pointer;text-decoration:underline;" onclick="document.getElementById('gstin-lookup-input').value='07AABCF9999K1Z2';document.getElementById('gstin-lookup-btn').click();">07AABCF9999K1Z2</code> (Cancelled)
+              </div>
+              <div id="gstin-lookup-result"></div>
+            </div>
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <h2>Reviewer Feedback Memory</h2>
+                  <div class="section-sub">Stored HITL calibration precedents for prompt &amp; threshold tuning.</div>
+                </div>
+              </div>
+              <div id="feedback-memory-box"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Policy Knowledge Base Explorer (<span class="mono">POL-FIN-2026-04</span>)</h2>
+                <div class="section-sub">Semantic search across indexed policy clauses in ChromaDB.</div>
+              </div>
+              <button type="button" class="icon-btn" id="reindex-policy-btn">Re-Index Policy PDF</button>
+            </div>
+            <div style="display:flex; gap:10px; margin-bottom:16px;">
+              <input type="text" id="policy-search-input" class="input"
+                value="What are the hotel nightly tier caps, conference rate code, and excluded folio items?" />
+              <button type="button" class="btn-primary" id="policy-search-btn" style="width:160px;">Search Clauses</button>
+            </div>
+            <div id="policy-search-results"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Slide-Over Claim Detail & SOX Audit Drawer -->
+  <div class="drawer-backdrop" id="claim-drawer">
+    <div class="drawer-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h2 id="drawer-claim-title">Claim Detail</h2>
+        <button type="button" class="icon-btn" id="close-drawer-btn">Close ✕</button>
+      </div>
+      <div id="drawer-claim-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="app-toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

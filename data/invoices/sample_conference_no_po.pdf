@@ -1,0 +1,87 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>
+endobj
+6 0 obj
+<< /Length 1586 >>
+stream
+BT
+/F2 16 Tf
+50 755 Td
+(CLOUD NATIVE COMPUTING FOUNDATION - TAX INVOICE & REGISTRATION) Tj
+/F1 10 Tf
+0 -18 Td
+(548 Market St, San Francisco, CA 94104 | Federal Tax ID \(EIN\): 47-5019283) Tj
+0 -14 Td
+(==============================================================================) Tj
+/F2 10 Tf
+0 -15 Td
+(Invoice Number: INV-CNCF-2026-7712            Invoice Date: 2026-12-06) Tj
+/F1 10 Tf
+0 -15 Td
+(Registrant: Rohan Mehta \(TechCorp Inc.\)) Tj
+/F1 10 Tf
+0 -15 Td
+(Purchase Order Number: NONE PROVIDED) Tj
+/F1 10 Tf
+0 -15 Td
+(Event: KubeCon + CloudNativeCon North America 2026) Tj
+/F1 10 Tf
+0 -15 Td
+(------------------------------------------------------------------------------) Tj
+/F2 10 Tf
+0 -15 Td
+(QTY   DESCRIPTION                                    UNIT PRICE      AMOUNT) Tj
+/F1 10 Tf
+0 -15 Td
+(1     Full-Access Corporate Delegate Pass \(10% Corp\)  1350.00 USD  1350.00 USD) Tj
+/F1 10 Tf
+0 -15 Td
+(1     VIP Executive Awards Gala Dinner Ticket          250.00 USD   250.00 USD) Tj
+/F1 10 Tf
+0 -15 Td
+(------------------------------------------------------------------------------) Tj
+/F1 10 Tf
+0 -15 Td
+(Subtotal:                                                           1600.00 USD) Tj
+/F1 10 Tf
+0 -15 Td
+(Sales Tax:                                                             0.00 USD) Tj
+/F2 10 Tf
+0 -15 Td
+(Total Paid:                                                         1600.00 USD) Tj
+/F1 10 Tf
+0 -15 Td
+(Payment Method: TechCorp Corporate Visa ****4820) Tj
+/F2 10 Tf
+0 -15 Td
+(Payment Status: PAID IN FULL                        Balance Due:       0.00 USD) Tj
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000319 00000 n 
+0000000392 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2030
+%%EOF

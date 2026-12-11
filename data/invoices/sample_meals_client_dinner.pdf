@@ -1,0 +1,90 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>
+endobj
+6 0 obj
+<< /Length 1780 >>
+stream
+BT
+/F2 16 Tf
+50 755 Td
+(THE CAPITAL GRILLE SAN FRANCISCO - ITEMIZED TAX RECEIPT) Tj
+/F1 10 Tf
+0 -18 Td
+(101 California St, San Francisco, CA 94111 | Federal Tax ID \(EIN\): 94-3310928) Tj
+0 -14 Td
+(==============================================================================) Tj
+/F2 10 Tf
+0 -15 Td
+(Receipt / Check Number: CHK-40921             Transaction Date: 2026-12-06) Tj
+/F1 10 Tf
+0 -15 Td
+(Host: Elena Rostova \(TechCorp Inc.\)           Guests: 3 Attendees) Tj
+/F1 10 Tf
+0 -15 Td
+(Purpose: Q4 Enterprise Architecture Review Dinner with Acme Corp) Tj
+/F1 10 Tf
+0 -15 Td
+(------------------------------------------------------------------------------) Tj
+/F2 10 Tf
+0 -15 Td
+(QTY   DESCRIPTION                                    UNIT PRICE      AMOUNT) Tj
+/F1 10 Tf
+0 -15 Td
+(3     Chef Tasting Dinner Entree & Sides                 80.00 USD   240.00 USD) Tj
+/F1 10 Tf
+0 -15 Td
+(2     Sommelier Cabernet Wine Glass                      18.00 USD    36.00 USD) Tj
+/F1 10 Tf
+0 -15 Td
+(------------------------------------------------------------------------------) Tj
+/F1 10 Tf
+0 -15 Td
+(Food & Beverage Subtotal:                                            276.00 USD) Tj
+/F1 10 Tf
+0 -15 Td
+(California & SF Sales Tax \(8.625%\):                                   23.80 USD) Tj
+/F1 10 Tf
+0 -15 Td
+(SF Municipal Health Care Security Mandate \(4.0%\):                     11.04 USD) Tj
+/F1 10 Tf
+0 -15 Td
+(Gratuity / Tip Added \(28.0% of Subtotal\):                             77.28 USD) Tj
+/F2 10 Tf
+0 -15 Td
+(Total Charged:                                                       388.12 USD) Tj
+/F1 10 Tf
+0 -15 Td
+(Payment Method: TechCorp Corporate Visa ****4820) Tj
+/F2 10 Tf
+0 -15 Td
+(Payment Status: PAID IN FULL                        Balance Due:       0.00 USD) Tj
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000319 00000 n 
+0000000392 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2224
+%%EOF

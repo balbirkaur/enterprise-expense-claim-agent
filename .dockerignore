@@ -1,0 +1,34 @@
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Git metadata
+.git/
+
+# Environment files may contain secrets
+.env*
+
+# Local data; policies are intentionally included in the image
+data/chroma/
+data/invoices/
+data/uploads/
+data/processed/
+reports/
+logs/
+
+# Local databases and SQLite sidecars
+*.db
+*.db-*
+*.sqlite*
+
+# Build and test artifacts
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
