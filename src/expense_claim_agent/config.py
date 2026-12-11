@@ -23,8 +23,6 @@ class Settings(BaseSettings):
     debug: bool = True
 
     # LLM configuration
-    
-    # LLM configuration
     google_cloud_project: str
     google_cloud_location: str = "global"
     gemini_model: str = "gemini-3.5-flash"
@@ -32,7 +30,6 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
     llm_model: str = "gpt-4.1-mini"
-    embedding_model: str = "text-embedding-3-small"
 
     # Database and vector store
     database_url: str = "sqlite:///./data/expense_claims.db"

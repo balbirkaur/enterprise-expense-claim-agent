@@ -6,11 +6,10 @@ from langchain_huggingface import HuggingFaceEmbeddings
 
 from expense_claim_agent.config import settings
 
-
 BASE_DIR = Path(__file__).resolve().parents[3]
 VECTOR_DIR = BASE_DIR / "data" / "chroma"
 
-COLLECTION_NAME = "expense_policies"
+COLLECTION_NAME = "expense_policies_v2"
 
 
 def retrieve_policy_clauses(query: str) -> list:

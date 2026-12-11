@@ -39,7 +39,9 @@ def extract_invoice(invoice_path: str) -> BillExtraction:
     - GSTIN or tax identification number
     - Invoice number
     - Invoice date
-    - Line items
+    - Hotel check-in date
+    - Hotel check-out date
+    - Line items, including descriptions, quantity, unit price and amount
     - Subtotal
     - CGST
     - SGST
@@ -55,6 +57,8 @@ def extract_invoice(invoice_path: str) -> BillExtraction:
     percentages or descriptions. Use numeric zero when no separate amount is
     printed. Put charge descriptions in line_items, with their amounts, when
     they contribute to the stated subtotal.
+    Extract check-in and check-out dates only when explicitly printed.
+    Repeated room-charge entries do not establish the number of nights.
     Extract the stated taxes and fees total; do not calculate it by adding
     CGST, SGST or IGST because those amounts may already be included.
     Return all monetary amounts in the invoice's currency without conversion.

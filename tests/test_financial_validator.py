@@ -1,5 +1,8 @@
 
 from expense_claim_agent.models.invoice import BillExtraction
+from expense_claim_agent.models.policy import PolicyAssessment
+from expense_claim_agent.services.claim_router import route_claim
+from expense_claim_agent.services.duplicate_detector import detect_duplicate
 from expense_claim_agent.services.financial_validator import validate_invoice
 
 
@@ -61,7 +64,7 @@ def test_gst_fields_are_fallback_when_aggregate_is_missing():
         cgst="125.00",
         sgst="125.00",
         total="5250.00",
-        balance_due=None,
+        balance_due="0",
         currency="INR",
     )
 
@@ -74,3 +77,38 @@ def test_gst_components_cannot_exceed_aggregate_taxes_and_fees():
     issues = validate_invoice(invoice)
 
     assert any("GST components total" in issue for issue in issues)
+
+
+def test_unexplained_us_total_and_missing_balance_require_review():
+    invoice = make_invoice(
+        taxes_fees_total=None,
+        cgst="0",
+        sgst="0",
+        igst="0",
+        balance_due=None,
+    )
+    issues = validate_invoice(invoice)
+    duplicates = detect_duplicate(invoice, [])
+    assessment = PolicyAssessment(
+        compliant=True,
+        policy_evidence_sufficient=True,
+        policy_evidence_reason="The hotel cap is present.",
+        claim_evidence_sufficient=False,
+        claim_evidence_issues=[
+            "Balance due is missing; the zero-balance folio requirement "
+            "is unverified.",
+            "The invoice has 3 room-charge entries, while the claim form "
+            "says 1 night; verify the duration."
+        ],
+    )
+
+    routing = route_claim(
+        validation_issues=issues,
+        duplicate_matches=duplicates,
+        overall_confidence=invoice.overall_confidence,
+        policy_assessment=assessment,
+    )
+
+    assert any("92.11 USD" in issue and "unexplained" in issue for issue in issues)
+    assert routing["status"] == "HUMAN_REVIEW"
+    assert duplicates == []

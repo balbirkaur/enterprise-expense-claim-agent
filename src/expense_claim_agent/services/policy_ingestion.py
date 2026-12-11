@@ -1,20 +1,21 @@
 
-import re
 from pathlib import Path
 
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from expense_claim_agent.config import settings
-
+from expense_claim_agent.services.policy_references import (
+    extract_clause_references,
+)
 
 BASE_DIR = Path(__file__).resolve().parents[3]
 POLICY_DIR = BASE_DIR / "data" / "policies"
 VECTOR_DIR = BASE_DIR / "data" / "chroma"
 
-COLLECTION_NAME = "expense_policies"
+COLLECTION_NAME = "expense_policies_v2"
 
 
 def ingest_policies() -> int:
@@ -36,14 +37,10 @@ def ingest_policies() -> int:
             )
             page.metadata["source"] = pdf_file.name
 
-            match = re.search(
-            r"^\s*(?:clause|section)?\s*(\d+(?:\.\d+)+)\s+\S",
-            page.page_content,
-            re.IGNORECASE | re.MULTILINE,
-            )
-
+            references = extract_clause_references(page.page_content)
+            page.metadata["clause_refs"] = ",".join(references)
             page.metadata["clause"] = (
-                match.group(1) if match else "Not identified"
+                references[0] if references else "Not identified"
             )
 
         documents.extend(pages)

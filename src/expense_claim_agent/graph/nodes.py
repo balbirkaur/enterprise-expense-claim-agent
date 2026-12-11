@@ -55,7 +55,10 @@ def claim_routing_node(state):
         overall_confidence=state["invoice"].overall_confidence,
         policy_assessment=state["policy_assessment"],
     )
-    return {"routing_result": result}
+    return {
+        "routing_result": result,
+        "final_status": result["status"],
+    }
 
 
 def audit_summary_node(state):

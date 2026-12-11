@@ -27,11 +27,23 @@ def route_claim(
             "Policy assessment has not been completed."
         )
     else:
-        if not policy_assessment.evidence_sufficient:
+        if not policy_assessment.policy_evidence_sufficient:
             review_reasons.append(
-                "Policy evidence is insufficient: "
-                + policy_assessment.evidence_reason
+                "Retrieved policy evidence is insufficient: "
+                + policy_assessment.policy_evidence_reason
             )
+
+        if not policy_assessment.claim_evidence_sufficient:
+            if policy_assessment.claim_evidence_issues:
+                review_reasons.extend(
+                    policy_assessment.claim_evidence_issues
+                )
+            else:
+                review_reasons.append(
+                    "Invoice evidence is insufficient for policy review."
+                )
+
+        review_reasons.extend(policy_assessment.citation_issues)
 
         if not policy_assessment.compliant:
             review_reasons.append(

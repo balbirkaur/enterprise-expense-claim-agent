@@ -49,11 +49,14 @@ def validate_invoice(invoice: BillExtraction) -> list[str]:
             tax_fees_total = invoice.cgst + invoice.sgst + invoice.igst
 
         calculated_total = invoice.subtotal + tax_fees_total
-        if abs(calculated_total - invoice.total) > TOLERANCE:
+        difference = invoice.total - calculated_total
+        if abs(difference) > TOLERANCE:
+            relation = "above" if difference > 0 else "below"
             issues.append(
-                f"Subtotal plus taxes and fees is {calculated_total} "
-                f"{invoice.currency}, but the invoice total is "
-                f"{invoice.total} {invoice.currency}."
+                f"Invoice total is {abs(difference)} {invoice.currency} "
+                f"{relation} subtotal plus reported taxes and fees "
+                f"({calculated_total} {invoice.currency}); the difference "
+                "is unexplained."
             )
 
     if invoice.balance_due is not None and not (

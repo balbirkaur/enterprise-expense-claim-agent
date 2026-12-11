@@ -48,6 +48,8 @@ class BillExtraction(BaseModel):
     gstin: str | None = None
     invoice_number: str | None = None
     invoice_date: date | None = None
+    check_in_date: date | None = None
+    check_out_date: date | None = None
 
     line_items: list[InvoiceLineItem] = Field(default_factory=list)
 
