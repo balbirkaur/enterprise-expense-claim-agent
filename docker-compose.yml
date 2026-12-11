@@ -1,34 +1,61 @@
 services:
   expense-api:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: enterprise-expense-claim-agent:local
     container_name: enterprise-expense-api
     env_file:
       - .env
+    environment:
+      DATABASE_URL: sqlite:////app/data/expense_claims.db
+      CHROMA_PERSIST_DIRECTORY: /app/data/chroma
+      UPLOAD_DIRECTORY: /app/data/uploads
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DEBUG: ${DEBUG:-false}
     ports:
-      - "8000:8000"
+      - "${HOST_BIND:-127.0.0.1}:8000:8000"
     volumes:
-      - ./data:/app/data
+      - expense-data:/app/data
     command: ["uvicorn", "expense_claim_agent.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
     restart: unless-stopped
+    init: true
 
   expense-portal:
-    build: .
+    image: enterprise-expense-claim-agent:local
     container_name: enterprise-expense-portal
     env_file:
       - .env
+    environment:
+      DATABASE_URL: sqlite:////app/data/expense_claims.db
+      CHROMA_PERSIST_DIRECTORY: /app/data/chroma
+      UPLOAD_DIRECTORY: /app/data/uploads
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DEBUG: ${DEBUG:-false}
     ports:
-      - "8501:8501"
+      - "${HOST_BIND:-127.0.0.1}:8501:8501"
     volumes:
-      - ./data:/app/data
+      - expense-data:/app/data
     command:
-      [
-        "streamlit",
-        "run",
-        "src/expense_claim_agent/app.py",
-        "--server.address=0.0.0.0",
-        "--server.port=8501",
-        "--server.headless=true"
-      ]
+      ["streamlit", "run", "src/expense_claim_agent/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true", "--browser.gatherUsageStats=false"]
     depends_on:
-      - expense-api
+      expense-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
     restart: unless-stopped
+    init: true
+
+volumes:
+  expense-data:
+    name: enterprise-expense-data

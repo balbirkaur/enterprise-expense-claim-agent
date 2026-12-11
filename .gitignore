@@ -1,57 +1,35 @@
-
-# Python
 __pycache__/
 *.py[cod]
-
-# Virtual environments
 .venv/
 venv/
-
-# Environment variables and secrets
 .env
 .env.*
 !.env.example
-
-# Testing
+!.env.production.example
 .pytest_cache/
 .coverage
 htmlcov/
-
-# Code quality
 .ruff_cache/
 .mypy_cache/
-
-# IDE
 .vscode/
 .idea/
-
-# Logs
-logs/
-*.log
-
-# Local databases
-*.db
-*.sqlite
-*.sqlite3
-
-# Uploaded documents
-data/uploads/*
-!data/uploads/.gitkeep
-
-# Processed data
-data/processed/*
-!data/processed/.gitkeep
-
-# Generated reports
-reports/*
-!reports/.gitkeep
-
-# Vector databases
-data/chroma/
-chroma_db/
-vector_store/
-
-# OS
 .DS_Store
 Thumbs.db
-
+logs/
+*.log
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/uploads/*
+data/processed/*
+data/chroma/
+reports/*
+!data/uploads/.gitkeep
+!data/processed/.gitkeep
+!reports/.gitkeep
+chroma_db/
+vector_store/
+.agents/
+.claude/
