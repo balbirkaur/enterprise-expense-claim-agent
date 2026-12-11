@@ -6,6 +6,12 @@ pandas
 openai
 langchain
 langchain-openai
+langchain-chroma
+langchain-community
+langchain-huggingface
+langchain-text-splitters
+sentence-transformers
+pypdf
 langgraph
 chromadb
 streamlit

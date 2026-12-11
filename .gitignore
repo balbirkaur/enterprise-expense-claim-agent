@@ -47,6 +47,7 @@ reports/*
 !reports/.gitkeep
 
 # Vector databases
+data/chroma/
 chroma_db/
 vector_store/
 

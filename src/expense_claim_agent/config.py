@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     google_cloud_project: str
     google_cloud_location: str = "global"
     gemini_model: str = "gemini-3.5-flash"
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     openai_api_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
     llm_model: str = "gpt-4.1-mini"
