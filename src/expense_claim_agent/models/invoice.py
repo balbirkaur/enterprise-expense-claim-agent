@@ -1,8 +1,26 @@
 
 from datetime import date
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema, field_validator
+
+
+def _is_missing(value: object) -> bool:
+    return value is None or (
+        isinstance(value, str) and value.strip().casefold() in {"", "null"}
+    )
+
+
+DecimalNumber = Annotated[
+    Decimal,
+    WithJsonSchema({"type": "number"}),
+]
+NonNegativeDecimal = Annotated[
+    Decimal,
+    Field(ge=0),
+    WithJsonSchema({"type": "number", "minimum": 0}),
+]
 
 
 class InvoiceLineItem(BaseModel):
@@ -11,9 +29,14 @@ class InvoiceLineItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     description: str | None = None
-    quantity: Decimal | None = None
-    unit_price: Decimal | None = None
-    amount: Decimal = Field(ge=0)
+    quantity: DecimalNumber | None = None
+    unit_price: DecimalNumber | None = None
+    amount: NonNegativeDecimal
+
+    @field_validator("quantity", "unit_price", mode="before")
+    @classmethod
+    def normalize_missing_optional_amounts(cls, value: object) -> object:
+        return None if _is_missing(value) else value
 
 
 class BillExtraction(BaseModel):
@@ -28,11 +51,13 @@ class BillExtraction(BaseModel):
 
     line_items: list[InvoiceLineItem] = Field(default_factory=list)
 
-    subtotal: Decimal | None = Field(default=None, ge=0)
-    cgst: Decimal = Field(default=Decimal("0"), ge=0)
-    sgst: Decimal = Field(default=Decimal("0"), ge=0)
-    igst: Decimal = Field(default=Decimal("0"), ge=0)
-    total: Decimal = Field(ge=0)
+    subtotal: NonNegativeDecimal | None = None
+    taxes_fees_total: NonNegativeDecimal | None = None
+    cgst: NonNegativeDecimal = Decimal("0")
+    sgst: NonNegativeDecimal = Decimal("0")
+    igst: NonNegativeDecimal = Decimal("0")
+    total: NonNegativeDecimal
+    balance_due: NonNegativeDecimal | None = None
 
     currency: str = "INR"
 
@@ -41,12 +66,19 @@ class BillExtraction(BaseModel):
 
     ocr_attempts: int = Field(default=1, ge=1)
 
+    @field_validator("subtotal", "taxes_fees_total", "balance_due", mode="before")
+    @classmethod
+    def normalize_missing_optional_totals(cls, value: object) -> object:
+        return None if _is_missing(value) else value
+
     @field_validator("cgst", "sgst", "igst", mode="before")
     @classmethod
-    def normalize_missing_tax_amounts(cls, value):
-        if value is None or (
-            isinstance(value, str) and value.strip().casefold() == "null"
-        ):
+    def normalize_missing_tax_amounts(cls, value: object) -> object:
+        if _is_missing(value):
             return Decimal("0")
         return value
-    
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def normalize_currency_code(cls, value: object) -> object:
+        return value.strip().upper() if isinstance(value, str) else value
