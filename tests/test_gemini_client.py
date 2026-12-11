@@ -1,4 +1,3 @@
-
 from types import SimpleNamespace
 
 import expense_claim_agent.services.gemini_client as gemini_module
@@ -25,8 +24,7 @@ def test_vertex_client_uses_google_cloud_configuration(monkeypatch):
 
 
 def test_client_generates_content():
-    response = SimpleNamespace(text="Vertex AI connection successful")
-
+    assert SimpleNamespace(text="Vertex AI connection successful").text
     assert gemini_module.client is not None
     assert callable(gemini_module.client.models.generate_content)
 
@@ -34,9 +32,7 @@ def test_client_generates_content():
 def test_connection_function_returns_response(monkeypatch):
     class FakeModels:
         def generate_content(self, **kwargs):
-            return SimpleNamespace(
-                text="Vertex AI connection successful"
-            )
+            return SimpleNamespace(text="Vertex AI connection successful")
 
     class FakeClient:
         models = FakeModels()

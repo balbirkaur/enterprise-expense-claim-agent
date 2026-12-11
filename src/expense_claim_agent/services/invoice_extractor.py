@@ -1,4 +1,8 @@
+"""Vision LLM invoice and receipt extraction with validation retry."""
 
+from __future__ import annotations
+
+import time
 from pathlib import Path
 
 from google.genai import types
@@ -6,151 +10,135 @@ from pydantic import ValidationError
 
 from expense_claim_agent.config import settings
 from expense_claim_agent.models.invoice import BillExtraction
-from expense_claim_agent.services.gemini_client import client
+from expense_claim_agent.observability import get_logger
+from expense_claim_agent.services import gemini_client
+
+logger = get_logger("services.invoice_extractor")
+
+SUPPORTED_MIME_TYPES: dict[str, str] = {
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+
+EXTRACTION_PROMPT = """
+Extract structured accounting and audit data from the uploaded receipt, folio, or tax invoice.
+
+Extract carefully:
+- vendor_name: Legal merchant / hotel / airline / vendor name
+- vendor_address: Physical street/city/state address if shown
+- gstin: 15-character Indian GSTIN if present (otherwise null)
+- tax_id: US EIN (XX-XXXXXXX), VAT number, or non-GSTIN tax identifier if present (otherwise null)
+- invoice_number: Folio, receipt, e-ticket, or invoice identifier
+- invoice_date: Transaction or checkout date in YYYY-MM-DD format
+- line_items: Every itemized charge with:
+    - description
+    - category: classify each item into one of:
+      room_rate, tax, internet, meal, minibar, alcohol, laundry, entertainment_spa,
+      airfare, baggage, lounge, car_rental, insurance_cdw, fuel, ride_hail, fine,
+      conference, vip_gala, saas, hardware, telecom, gift, gift_card, other
+    - quantity (numeric or null)
+    - unit_price (numeric or null)
+    - amount (numeric >= 0)
+- subtotal: Pre-tax / pre-tip subtotal (numeric or null)
+- cgst, sgst, igst: Indian GST components (0 if not applicable)
+- sales_tax: Total occupancy tax, city lodging tax, state/county sales tax, or VAT (0 if none)
+- surcharges: Municipal mandates (SF Health Mandate), airport/facility/booking fees (0 if none)
+- tip_amount: Gratuity / tip amount (0 if none)
+- discount_amount: Any discount deducted before total (0 if none)
+- total: Final gross billed total
+- balance_due: Remaining balance due shown on folio (e.g., 0.00 for zero-balance checkout, or null)
+- currency: 3-letter ISO currency code (e.g., USD, INR, EUR, GBP)
+- payment_status: Payment status phrase printed (e.g., "PAID IN FULL", "ZERO BALANCE", "UNPAID")
+- payment_card_last4: Last 4 digits of payment card if shown (e.g., "4820" or "5678")
+- corporate_rate_code: Any corporate rate or discount ID shown (e.g., "CORP-TECH-04", "TC-84920")
+- purchase_order_number: Any PO reference shown (e.g., "PO-2026-TC-1042")
+- guest_or_passenger_name: Employee, guest, or passenger name shown on document
+- field_confidence: Confidence scores between 0.0 and 1.0 for key extracted fields
+- overall_confidence: Overall extraction confidence score between 0.0 and 1.0
+
+Strict rules:
+1. Do not invent or guess missing values; use null for unavailable optional fields.
+2. Use numeric 0 (never the string "null") for missing tax, surcharge, tip, or discount amounts.
+3. Exclude tax/tip summary lines from line_items if already captured in sales_tax/GST/tip/surcharges
+   so subtotal + taxes + surcharges + tip - discount equals total.
+4. Return valid JSON matching the schema only.
+"""
 
 
 def extract_invoice(invoice_path: str) -> BillExtraction:
-
+    """Extract and validate structured invoice data with automatic retry on failure."""
     path = Path(invoice_path)
 
     if not path.is_file():
-        raise FileNotFoundError(
-            f"Invoice not found: {invoice_path}"
+        raise FileNotFoundError(f"Invoice not found: {invoice_path}")
+
+    file_size_mb = path.stat().st_size / (1024 * 1024)
+    if file_size_mb > settings.max_upload_size_mb:
+        raise ValueError(
+            f"File size ({file_size_mb:.2f} MB) exceeds maximum limit "
+            f"of {settings.max_upload_size_mb} MB."
         )
 
-    mime_types = {
-        ".pdf": "application/pdf",
-        ".png": "image/png",
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-    }
-
-    mime_type = mime_types.get(path.suffix.lower())
-
+    mime_type = SUPPORTED_MIME_TYPES.get(path.suffix.lower())
     if mime_type is None:
-        raise ValueError(
-            "Supported formats: PDF, PNG, JPG, JPEG"
-        )
+        raise ValueError("Supported formats: PDF, PNG, JPG, JPEG, WEBP")
 
-    prompt = """
-    You are an invoice and hotel folio extraction specialist.
+    raw_bytes = path.read_bytes()
+    if not raw_bytes:
+        raise ValueError("Uploaded invoice file is empty.")
 
-    Read the entire uploaded document and extract only information
-    explicitly printed on the document.
+    max_attempts = max(1, 1 + settings.max_extraction_retries)
+    last_error: Exception | None = None
+    validation_feedback = ""
 
-    INVOICE DETAILS:
-    - Vendor name
-    - GSTIN or other tax identification number
-    - Invoice number
-    - Invoice date
-    - Currency
-    - Guest name
-    - Check-in date
-    - Check-out date
-    - Number of nights, if printed
-    - Hotel rate code
-
-    ITEMIZED CHARGES:
-    Extract every line separately:
-    - Description
-    - Quantity
-    - Unit price
-    - Amount
-
-    FINANCIAL SUMMARY:
-    - Subtotal
-    - Taxes and fees total
-    - CGST
-    - SGST
-    - IGST
-    - Total charges
-    - Payments made
-    - Balance due
-
-    IMPORTANT EXTRACTION RULES:
-
-    1. Do not guess or invent information.
-    2. Use null for unavailable optional fields.
-    3. Extract check-in and check-out dates from guest stay details.
-    4. Extract the printed number of nights when available.
-    5. Never infer the number of nights by counting room-charge rows.
-    6. Extract the taxes and fees total from the financial summary.
-    7. Do not calculate taxes and fees by adding tax line items.
-    8. Extract payments separately from total charges.
-    9. Extract the final balance due exactly as printed.
-    10. A payment card reference alone does not prove payment;
-        extract only the printed payment amount or status.
-    11. Preserve the original currency without conversion.
-    12. Do not invent GSTIN for international invoices.
-    13. Do not combine repeated line items.
-    14. Do not omit repeated room charges.
-    15. Monetary fields must contain numeric values only.
-    16. Include field confidence scores between 0 and 1.
-    17. Include overall confidence between 0 and 1.
-
-    Return structured invoice data only.
-    """
-
-    if settings.max_extraction_retries < 0:
-        raise ValueError(
-            "max_extraction_retries cannot be negative."
-        )
-
-    invoice_part = types.Part.from_bytes(
-        data=path.read_bytes(),
-        mime_type=mime_type,
-    )
-
-    contents = [prompt, invoice_part]
-
-    generation_config = types.GenerateContentConfig(
-        response_mime_type="application/json",
-        response_schema=BillExtraction,
-    )
-
-    for attempt in range(settings.max_extraction_retries + 1):
-
-        response = client.models.generate_content(
-            model=settings.gemini_model,
-            contents=contents,
-            config=generation_config,
-        )
-
-        if not response.text:
-            raise ValueError(
-                "Gemini returned an empty invoice response."
-            )
-
+    for attempt in range(1, max_attempts + 1):
         try:
-            invoice = BillExtraction.model_validate_json(
-                response.text
-            )
+            prompt = EXTRACTION_PROMPT
+            if validation_feedback:
+                prompt = (
+                    f"{EXTRACTION_PROMPT}\n\n"
+                    f"PREVIOUS ATTEMPT FAILED VALIDATION — FIX THESE ERRORS:\n{validation_feedback}"
+                )
 
-            return invoice.model_copy(
-                update={"ocr_attempts": attempt + 1}
-            )
-
-        except ValidationError as error:
-
-            if attempt == settings.max_extraction_retries:
-                raise
-
-            error_details = "; ".join(
-                f"{'.'.join(str(part) for part in item['loc'])}: "
-                f"{item['msg']}"
-                for item in error.errors(include_input=False)
-            )
-
-            contents = [
-                prompt,
-                (
-                    "Your previous extraction failed schema validation: "
-                    f"{error_details}. Correct the values and return "
-                    "valid structured JSON."
+            response = gemini_client.client.models.generate_content(
+                model=settings.gemini_model,
+                contents=[
+                    prompt,
+                    types.Part.from_bytes(
+                        data=raw_bytes,
+                        mime_type=mime_type,
+                    ),
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=BillExtraction,
+                    temperature=0.0,
                 ),
-                invoice_part,
-            ]
+            )
 
-    raise RuntimeError(
-        "Invoice extraction ended without a result."
-    )
+            if not response.text:
+                raise ValueError("Gemini returned an empty invoice response.")
+
+            extracted = BillExtraction.model_validate_json(response.text)
+            extracted.ocr_attempts = attempt
+            logger.info(
+                f"Extracted invoice '{extracted.invoice_number}' from '{extracted.vendor_name}' "
+                f"(confidence={extracted.overall_confidence:.2f}, attempt={attempt})"
+            )
+            return extracted
+
+        except ValidationError as val_err:
+            last_error = val_err
+            validation_feedback = str(val_err)
+            logger.warning(f"Extraction schema validation failed on attempt {attempt}: {val_err}")
+        except Exception as err:
+            last_error = err
+            logger.warning(f"Extraction call failed on attempt {attempt}/{max_attempts}: {err}")
+            if attempt < max_attempts:
+                time.sleep(0.5 * attempt)
+
+    assert last_error is not None
+    raise last_error

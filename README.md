@@ -1,273 +1,123 @@
 # Enterprise Expense Intelligence & Validation Platform
 
-An AI-powered expense claim validation system that automates invoice extraction, financial verification, duplicate detection, policy compliance checks, and reimbursement decisions.
+An enterprise-grade AI expense claim adjudication, fraud screening, policy compliance (RAG), and SOX audit platform built with **LangGraph**, **Google Gemini Vision**, **Deterministic Python Financial Controls**, **ChromaDB**, **SQLite**, **FastAPI**, and **Streamlit**.
 
-The platform combines Large Language Models (LLMs), deterministic Python validation, Retrieval-Augmented Generation (RAG), and human-in-the-loop review using LangGraph.
+Audits employee expense submissions against **TechCorp Global Corporate Travel, Procurement & Expense Policy (`POL-FIN-2026-04`, Rev 5.0)** across all corporate spend categories.
 
-## 1. Business Problem
+---
 
-Organizations process large volumes of employee expense claims. Manual review can be time-consuming and may lead to:
+## 1. Enterprise Capabilities
 
-- Incorrect invoice amounts and GST calculations.
-- Invalid or unregistered GSTIN details.
-- Duplicate expense submissions.
-- Claims that violate company reimbursement policies.
-- Inconsistent approval decisions.
-- Delays in employee reimbursements.
+- **Structured Vision Extraction with Automatic Retry**: Extracts vendor identity, Indian GSTIN & US Federal EIN/VAT, line-item classifications, pre-tax subtotals, GST (`CGST`/`SGST`/`IGST`), US occupancy/sales taxes, municipal surcharges, gratuity, corporate rate codes (`CORP-TECH-04`, `TC-84920`), Purchase Orders (`PO-YYYY-TC-NNNN`), masked corporate card digits (`****4820` / `****5678`), and zero-balance confirmation (`$0.00 Balance Due`).
+- **Multi-Category Deterministic Financial & Policy Engine**:
+  - **Line-Item & Tax Arithmetic**: Recomputes `quantity × unit_price`, line-item subtotals, GST symmetry (`CGST == SGST`, mutually exclusive `IGST`), and total tax/tip/discount reconciliation.
+  - **Temporal & Governance Gates**: Enforces explicit business purposes, 30-day submission window (31–60 day VP override, >60 day forfeiture), and zero-balance checkout folios.
+  - **All 7 Corporate Spend Categories (`POL-FIN-2026-04`)**:
+    1. **Hotel**: Tier 1 (`$325`), Tier 2 (`$250` or `$265` verified `CORP-TECH-04` conference block), Tier 3 (`$195`), Wi-Fi cap (`$20/day`), laundry (`≥ 5 nights`), and automatic deduction of mini-bar, alcohol, spa, gym, and movies.
+    2. **Meals**: Individual overnight (`$125/day`, zero alcohol), Client Entertainment (`$100/guest` pre-tax/tip), Executive QBR (`$135/guest`, `$450` VP gate), Internal Team (`$30/$55`), IRS Sec. 274 attendee substantiation, and gratuity caps (`15–20%` standard, `20–25%` justification, `>25%` excess deducted).
+    3. **Airfare / Travel**: Domestic Economy mandate (`>$750` VP gate), International cabin rules, checked baggage (`≥ 3 nights`), and airport lounge exclusions.
+    4. **Ground Transport & Car Rental**: `$60/day` rental cap, mandatory `TC-84920` ID, CDW/LDW insurance & refueling penalty deductions, luxury ride-hail checks, and citation exclusions.
+    5. **Conferences & Training**: `>$1,000` Purchase Order gate (`PO-YYYY-TC-NNNN`) and VIP gala/spouse exclusions.
+    6. **SaaS / Cloud / IT**: `>$250/month` PO + InfoSec sign-off gate and laptop/phone expense prohibition.
+    7. **Client Gifts**: `$100/recipient/year` cap, strict IRS/FCPA gift-card prohibition, and government official anti-bribery holds.
+- **3-Layer Fraud & Duplicate Detection**:
+  1. Cryptographic **SHA-256** document digest + **64-bit Perceptual Image Hash (aHash)** for re-uploaded or re-compressed receipts.
+  2. Exact **Tax ID / GSTIN + Invoice Number** and **Vendor + Invoice Number** ledger matching.
+  3. **Fuzzy Multi-Attribute Matching** (`SequenceMatcher ≥ 0.85` vendor + amount + date) across the historical SQLite ledger.
+- **Cached, Auto-Bootstrapping Policy RAG**: Clause-aware PDF chunking into ChromaDB (`all-MiniLM-L6-v2`) with deterministic chunk IDs and in-memory model caching.
+- **Risk-Scored Routing & Resumable Human-in-the-Loop (HITL)**: Computes a `0–100` Risk Score (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), maps required approvers per Section 2 Authorization Matrix, pauses flagged claims via LangGraph `interrupt()`, and resumes via `Command(resume=...)` with partial deduction adjustments.
+- **SOX Immutable Audit Trail**: Append-only `claim_audit_events` SQLite ledger tracking every state transition, actor, and rationale, exportable to CSV and JSON.
 
-This project aims to automate the validation workflow while retaining human oversight for exceptions and uncertain decisions.
+---
 
-## 2. Project Objectives
-
-Build an end-to-end expense intelligence platform that can:
-
-1. Accept employee expense claims and invoice documents.
-2. Extract structured invoice information using a Vision LLM.
-3. Validate invoice data using deterministic Python rules.
-4. Identify duplicate claims.
-5. Retrieve relevant expense policy clauses using RAG.
-6. Generate an AI-powered audit summary.
-7. Route claims for automatic approval or human review.
-8. Maintain claim history and reviewer decisions.
-
-## 3. Core Workflow
-
-```text
-Employee Uploads Expense Claim
-             |
-             v
-      Invoice Extraction
-        (Vision LLM)
-             |
-             v
-   Structured Data Validation
-       (Python + Pydantic)
-             |
-             v
-       Duplicate Detection
-             |
-             v
-       Policy Compliance
-          (RAG)
-             |
-             v
-       AI Audit Summary
-             |
-             v
-       Decision Router
-          /       \
-         /         \
-        v           v
-  Auto Approval   Human Review
-        \           /
-         \         /
-          v       v
-       Final Claim Report
-             |
-             v
-      Notification / Status
-```
-
-## 4. Key Features
-
-### Invoice Information Extraction
-
-- Extract invoice details from uploaded documents.
-- Convert extracted information into structured JSON.
-- Validate the output against a Pydantic schema.
-- Retry extraction when validation fails.
-
-### Financial and GST Validation
-
-- Verify line-item totals.
-- Check GST calculations.
-- Validate GSTIN format and registry information.
-- Compare invoice dates with trip dates.
-- Compare claimed amounts with invoice totals.
-
-### Duplicate Detection
-
-- Exact matching using vendor GSTIN and invoice number.
-- Fuzzy matching using vendor, amount, and invoice date.
-- Perceptual image hashing to identify potentially repeated invoice images.
-
-### Policy Compliance using RAG
-
-- Ingest expense policy documents.
-- Split policy documents into searchable chunks.
-- Generate embeddings and store them in ChromaDB.
-- Retrieve relevant policy clauses.
-- Evaluate claims against retrieved policy information.
-
-### AI Audit Summary
-
-- Summarize validation results.
-- Explain duplicate and policy flags.
-- Include relevant policy references.
-- Provide confidence information for decision routing.
-
-### Human-in-the-Loop Review
-
-- Route flagged or low-confidence claims to a reviewer.
-- Pause and resume workflow using LangGraph checkpoints.
-- Allow reviewers to approve, reject, or modify the eligible reimbursement amount.
-- Retain reviewer decisions.
-
-## 5. Technology Stack
-
-| Area                   | Technology           |
-| ---------------------- | -------------------- |
-| Programming Language   | Python               |
-| Data Validation        | Pydantic             |
-| Workflow Orchestration | LangGraph            |
-| LLM Integration        | Vision LLM / LLM API |
-| RAG Framework          | LangChain            |
-| Vector Database        | ChromaDB             |
-| Relational Database    | SQLite               |
-| Frontend               | Streamlit            |
-| Testing                | Pytest               |
-| Version Control        | Git and GitHub       |
-
-## 6. Architecture Components
-
-| Component          | Responsibility                    |
-| ------------------ | --------------------------------- |
-| Claim Upload       | Accept expense claim and invoice  |
-| Invoice Extraction | Extract structured invoice data   |
-| Validation Engine  | Execute financial and GST checks  |
-| Duplicate Detector | Identify duplicate submissions    |
-| Policy Retriever   | Retrieve relevant policy clauses  |
-| Policy Evaluator   | Assess policy compliance          |
-| Audit Generator    | Generate claim audit summary      |
-| Decision Router    | Determine approval or review path |
-| Human Review       | Collect reviewer decisions        |
-| Reporting          | Generate final claim report       |
-
-## 7. Project Structure
+## 2. Architecture
 
 ```text
-enterprise-expense-claim-agent/
-│
-├── config/
-├── data/
-│   ├── invoices/
-│   ├── policies/
-│   ├── uploads/
-│   └── processed/
-│
-├── docs/
-├── evals/
-├── logs/
-├── memory/
-├── reports/
-│
-├── src/
-│   ├── agents/
-│   ├── api/
-│   ├── database/
-│   ├── extraction/
-│   ├── graph/
-│   ├── retrieval/
-│   ├── validation/
-│   └── main.py
-│
-├── tests/
-│
-├── .env.example
-├── .gitignore
-├── pyproject.toml
-└── README.md
+Employee / API Client
+         │
+         ▼
+FastAPI (/api/v1/*)  ◄───────►  Streamlit 4-Workspace Portal
+         │                      (Submit · HITL Queue · SOX Ledger · Analytics)
+         ▼
+   ClaimService  ──► SHA-256 & Perceptual Hashing + SQLite Ledger Lookup
+         │
+         ▼
+LangGraph State Machine (Checkpointed)
+  ├── 1. validate_claim_input
+  ├── 2. extract_invoice         (Gemini Vision + Pydantic Retry)
+  ├── 3. financial_validation    (Arithmetic, GST/EIN, Caps & Eligible Breakdown)
+  ├── 4. duplicate_detection     (3-Layer Ledger & Hash Screening)
+  ├── 5. policy_evaluation       (Cached ChromaDB RAG over POL-FIN-2026-04)
+  ├── 6. claim_routing           (0-100 Risk Score & Authorization Matrix)
+  ├── 7. audit_summary           (Executive SOX Audit Memorandum)
+  ├── 8. human_review [HITL]     (LangGraph interrupt / Command(resume=...))
+  └── 9. finalize                (Persist Claim & Append SOX Audit Events)
 ```
 
-## 8. Getting Started
+---
+
+## 3. Quick Start
 
 ### Prerequisites
+- Python 3.11 or 3.12 (`uv` recommended)
+- Google Cloud project with Vertex AI enabled (`gcloud auth application-default login`) **or** a `GEMINI_API_KEY`
 
-- Python 3.11+
-- Git
-- VS Code
-- LLM API key
-- Basic understanding of Python and REST APIs
-
-### Clone the Repository
-
-```bash
-git clone https://github.com/balbirkaur/enterprise-expense-claim-agent.git
-
-cd enterprise-expense-claim-agent
-```
-
-### Create a Virtual Environment
-
-```bash
-python -m venv .venv
-```
-
-Activate it on Windows:
+### Setup
 
 ```powershell
-.venv\Scripts\Activate.ps1
+uv venv --python 3.12 .venv
+.\.venv\Scripts\Activate.ps1
+uv pip install -e ".[dev]"
+
+Copy-Item .env.example .env
+# Edit .env to set GOOGLE_CLOUD_PROJECT (or GEMINI_API_KEY)
+
+# Generate synthetic test invoices & index policy PDF into ChromaDB
+python -m expense_claim_agent.sample_invoices
+python -c "from expense_claim_agent.services.policy_ingestion import ingest_policies; print(ingest_policies())"
 ```
 
-### Install Dependencies
+### Run the Enterprise Streamlit Portal
 
-Dependency installation instructions will be added after the project configuration is implemented.
+```powershell
+streamlit run src\expense_claim_agent\app.py
+```
 
-### Configure Environment Variables
+### Run the FastAPI REST Backend
 
-Create a `.env` file using `.env.example` as a template.
+```powershell
+uvicorn expense_claim_agent.api.main:app --reload --port 8000
+```
+Interactive OpenAPI documentation is available at `http://localhost:8000/docs`.
 
-Never commit API keys or secrets to GitHub.
-
-## 9. Testing
-
-The project will include automated tests for:
-
-- Invoice extraction and schema validation.
-- Financial calculations.
-- GSTIN validation.
-- Duplicate detection.
-- Policy retrieval and evaluation.
-- Workflow routing.
-- Human review and workflow resumption.
-
-Run tests using:
+### Run with Docker Compose
 
 ```bash
-pytest
+docker compose up --build
 ```
+- FastAPI Backend: `http://localhost:8000/docs`
+- Streamlit Portal: `http://localhost:8501`
 
-## 10. Development Roadmap
+---
 
-- [ ] Phase 1: Project setup and Python foundations
-- [ ] Phase 2: Invoice extraction and Pydantic validation
-- [ ] Phase 3: Financial and GST validation engine
-- [ ] Phase 4: Duplicate detection
-- [ ] Phase 5: Policy ingestion and RAG
-- [ ] Phase 6: LangGraph workflow orchestration
-- [ ] Phase 7: Human-in-the-loop review
-- [ ] Phase 8: FastAPI backend
-- [ ] Phase 9: Testing and evaluation
-- [ ] Phase 10: Docker, deployment, and observability
-- [ ] Phase 11: Production-readiness improvements
+## 4. REST API Reference (`/api/v1`)
 
-## 11. Learning Objectives
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/health` | Service, SQLite ledger, and ChromaDB index health |
+| `POST` | `/api/v1/claims` | Upload receipt & execute full LangGraph validation |
+| `GET` | `/api/v1/claims` | List/filter claims by status, category, risk tier, employee, or search |
+| `GET` | `/api/v1/claims/{claim_id}` | Fetch hydrated claim, eligibility breakdown & SOX audit events |
+| `POST` | `/api/v1/claims/{claim_id}/review` | Submit HITL reviewer decision (`APPROVED`, `APPROVED_ADJUSTED`, `PENDING_CLARIFICATION`, `REJECTED`) |
+| `GET` | `/api/v1/analytics/summary` | Executive KPIs, touchless rate, category spend & policy cost avoidance |
+| `POST` | `/api/v1/policies/ingest` | Re-index policy PDFs into ChromaDB |
+| `GET` | `/api/v1/policies/search?q=...` | Semantic search over `POL-FIN-2026-04` policy clauses |
 
-This project is designed as an end-to-end Forward Deployed AI Engineer (FDE) portfolio project.
+---
 
-It provides practical experience in:
+## 5. Testing & Code Quality
 
-- Building AI-powered enterprise workflows.
-- Integrating LLMs into business processes.
-- Designing reliable agentic systems.
-- Implementing RAG pipelines.
-- Combining deterministic logic with probabilistic AI.
-- Managing human-in-the-loop decisions.
-- Building APIs and database integrations.
-- Testing, debugging, evaluating, and deploying AI systems.
-
-## 12. Important Note
-
-This is an independent portfolio project based on an expense claim validation architecture. It uses synthetic claims and sample policy documents for development and demonstration.
-
-It is not connected to any real company's reimbursement system or confidential employee data.
+```powershell
+pytest
+ruff check src tests
+```

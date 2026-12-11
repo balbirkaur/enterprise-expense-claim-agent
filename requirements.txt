@@ -13,6 +13,7 @@ langchain-text-splitters
 sentence-transformers
 pypdf
 langgraph
+langgraph-checkpoint-sqlite
 chromadb
 streamlit
 fastapi

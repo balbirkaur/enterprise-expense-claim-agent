@@ -1,6 +1,4 @@
-
 from expense_claim_agent.graph.workflow import build_claim_workflow
-
 
 workflow = build_claim_workflow()
 
@@ -12,11 +10,7 @@ initial_state = {
     "existing_invoices": [],
 }
 
-config = {
-    "configurable": {
-        "thread_id": "claim-001"
-    }
-}
+config = {"configurable": {"thread_id": "claim-001"}}
 
 result = workflow.invoke(initial_state, config=config)
 
