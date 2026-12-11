@@ -23,7 +23,11 @@ class Settings(BaseSettings):
     debug: bool = True
 
     # LLM configuration
+    google_cloud_project: str
+    google_cloud_location: str = "global"
+    gemini_model: str = "gemini-3.5-flash"
     openai_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
     llm_model: str = "gpt-4.1-mini"
     embedding_model: str = "text-embedding-3-small"
 
@@ -40,3 +44,5 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return a cached application settings instance."""
     return Settings()
+
+settings = Settings()
