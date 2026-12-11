@@ -42,4 +42,4 @@ EXPOSE 8000 8501
 HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
     CMD curl --fail --silent http://127.0.0.1:8000/api/v1/health || exit 1
 
-CMD ["uvicorn", "expense_claim_agent.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uvicorn expense_claim_agent.api.main:app --host 0.0.0.0 --port ${PORT:-8080}"]
