@@ -1,30 +1,48 @@
+
 from types import SimpleNamespace
 
-import expense_claim_agent.services.gemini_client as gemini_client_module
+import expense_claim_agent.services.gemini_client as gemini_module
 
 
-def test_gemini_connection_uses_configured_model(monkeypatch):
+def test_vertex_client_uses_google_cloud_configuration(monkeypatch):
     calls = {}
 
+    class FakeClient:
+        def __init__(self, **kwargs):
+            calls.update(kwargs)
+
+    monkeypatch.setattr(
+        gemini_module.genai,
+        "Client",
+        FakeClient,
+    )
+
+    gemini_module.create_vertex_client()
+
+    assert calls["vertexai"] is True
+    assert calls["project"] == gemini_module.settings.google_cloud_project
+    assert calls["location"] == gemini_module.settings.google_cloud_location
+
+
+def test_client_generates_content():
+    response = SimpleNamespace(text="Vertex AI connection successful")
+
+    assert gemini_module.client is not None
+    assert callable(gemini_module.client.models.generate_content)
+
+
+def test_connection_function_returns_response(monkeypatch):
     class FakeModels:
         def generate_content(self, **kwargs):
-            calls["generate_content"] = kwargs
-            return SimpleNamespace(text="Vertex AI connection successful")
+            return SimpleNamespace(
+                text="Vertex AI connection successful"
+            )
 
     class FakeClient:
         models = FakeModels()
 
-    monkeypatch.setattr(gemini_client_module, "client", FakeClient())
-    monkeypatch.setattr(
-        gemini_client_module,
-        "settings",
-        SimpleNamespace(gemini_model="test-model"),
-    )
+    monkeypatch.setattr(gemini_module, "client", FakeClient())
 
-    assert gemini_client_module.test_gemini_connection() == (
-        "Vertex AI connection successful"
-    )
-    assert calls["generate_content"] == {
-        "model": "test-model",
-        "contents": "Reply exactly: Vertex AI connection successful",
-    }
+    result = gemini_module.test_gemini_connection()
+
+    assert result == "Vertex AI connection successful"

@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     debug: bool = True
 
     # LLM configuration
+    
+    # LLM configuration
     google_cloud_project: str
     google_cloud_location: str = "global"
     gemini_model: str = "gemini-3.5-flash"
