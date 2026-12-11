@@ -1,3 +1,4 @@
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -20,23 +21,20 @@ COPY data/policies ./data/policies
 RUN python -m pip install --upgrade pip \
     && python -m pip install .
 
+# Create application user and writable directories.
 RUN useradd --create-home --uid 10001 appuser \
-    && mkdir -p /app/data/uploads /app/data/chroma /app/data/invoices /app/reports \
+    && mkdir -p /app/data/uploads \
+    /app/data/chroma \
+    /app/data/invoices \
+    /app/reports \
     && chown -R appuser:appuser /app
 
 ENV DATA_DIR=/app/data
 ENV INVOICE_DIR=/app/data/invoices
 
-RUN mkdir -p /app/data/uploads /app/data/chroma /app/data/invoices \
-    && chown -R appuser:appuser /app/data
-
-ENV DATA_DIR=/app/data
-ENV INVOICE_DIR=/app/data/invoices
-
-RUN mkdir -p /app/data/uploads /app/data/chroma /app/data/invoices \
-    && chown -R appuser:appuser /app/data
-
 USER appuser
+
+# Generate synthetic sample invoices as the application user.
 RUN python -m expense_claim_agent.sample_invoices
 
 EXPOSE 8000 8501

@@ -1,14 +1,19 @@
+
 """Pure-Python vector PDF generator for realistic synthetic sample invoices and folios."""
 
 from __future__ import annotations
 
+import os
 import shutil
 from datetime import date, timedelta
 from pathlib import Path
 
 from expense_claim_agent.database.repository import BASE_DIR
 
-INVOICES_DIR = BASE_DIR / "data" / "invoices"
+# Cloud Run uses INVOICE_DIR; local development retains the original default.
+INVOICES_DIR = Path(
+    os.getenv("INVOICE_DIR", str(BASE_DIR / "data" / "invoices"))
+)
 
 
 def _escape_pdf_text(text: str) -> str:
